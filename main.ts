@@ -1,26 +1,26 @@
-// Moondew Meadows — the hand-in program for the best gardening game
-// bounty. The game itself is the static site in game/ (open
-// game/index.html in a desktop browser and play; no build step, no
-// network). This program copies game/ and screenshots/ beside it into
-// the output directory and writes dossier.json there with the vendored
-// make.fun library, exactly as the grader will rebuild it.
+// Moondew Meadows — the hand-in program for make.fun's best gardening game.
 //
-// Run it locally with:
+// The game itself is the static site in game/ (open game/index.html in a
+// browser and play; there is no build step). This program's one job is to
+// hand that game in the way the competition expects: copy game/ and
+// screenshots/ from beside this file into the output directory, then write
+// the dossier the judge reads with buildDossier from the vendored library.
+//
+// Run it locally the same way the grader does, with MAKEFUN_OUTPUT_DIR
+// standing in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-// (outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.)
 
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const repoRoot = fileURLToPath(new URL('.', import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// The scorer's caps, mirrored so a local run refuses what the gate
-// would refuse: at most 4 screenshots of 256 KiB each, at most 993
-// files and 48 MiB under game/, no game/ path over 1,000 bytes, and
-// the dossier's source text capped at 160 KiB.
+// The scorer's caps for this bounty: the dossier text is capped at 160 KiB,
+// screenshots at 4 files of 256 KiB each, and game/ at 993 entries, 48 MiB
+// in all, with no path under it longer than 1,000 bytes.
 const caps: DossierCaps = {
   text_max_bytes: 163_840,
   screenshots: { max: 4, max_bytes: 262_144 },
@@ -29,30 +29,53 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1_000,
 };
 
-mkdirSync(out, { recursive: true });
-// Fail fast with a plain message when the playable game is missing,
-// instead of handing in an empty game/ folder.
-if (!existsSync(join(here, 'game', 'index.html'))) {
-  console.error('dossier refused: game/index.html is missing');
-  process.exitCode = 1;
-  process.exit(1);
+mkdirSync(outputDir, { recursive: true });
+cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
+mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
+if (existsSync(join(repoRoot, 'screenshots'))) {
+  cpSync(join(repoRoot, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
 }
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+
+// A friendly pre-flight before the library's own verdict: the problems a
+// maker can fix in a minute (a missing page, a fifth screenshot, one image
+// over the size cap) are cheaper to read here than as a dossier refusal.
+function preflightProblems(dir: string): string[] {
+  const problems: string[] = [];
+  if (!existsSync(join(dir, 'game', 'index.html'))) {
+    problems.push('game/index.html is missing — the page the browser opens must sit at game/\'s root');
+  }
+  const shotsDir = join(dir, 'screenshots');
+  if (existsSync(shotsDir)) {
+    const shots = readdirSync(shotsDir).filter((name) => !name.startsWith('.'));
+    if (shots.length > caps.screenshots.max) {
+      problems.push(`screenshots/ holds ${shots.length} files (max ${caps.screenshots.max}): ${shots.join(', ')}`);
+    }
+    for (const name of shots) {
+      const bytes = lstatSync(join(shotsDir, name)).size;
+      if (bytes > caps.screenshots.max_bytes) {
+        problems.push(`screenshots/${name} is ${bytes} bytes (max ${caps.screenshots.max_bytes})`);
+      }
+    }
+  }
+  return problems;
+}
+
+const problems = preflightProblems(outputDir);
+if (problems.length > 0) {
+  console.error('main.ts: not handed in — fix these first:');
+  for (const problem of problems) console.error(`  - ${problem}`);
+  process.exit(1);
 }
 
 try {
-  const dossier = buildDossier(out, caps);
-  writeFileSync(join(out, 'dossier.json'), dossier);
-  const shotCount = readdirSync(join(out, 'screenshots')).length;
-  console.log(`Moondew Meadows handed in: dossier.json ${dossier.length} bytes, ${shotCount} screenshots -> ${out}`);
+  const dossier = buildDossier(outputDir, caps);
+  writeFileSync(join(outputDir, 'dossier.json'), dossier);
+  console.log(`Moondew Meadows handed in: dossier.json (${dossier.length} bytes) written to ${outputDir}`);
 } catch (err) {
   if (err instanceof DossierError) {
-    console.error(`dossier refused: ${err.message}`);
+    console.error(`main.ts: the dossier library refused this entry: ${err.message}`);
+    process.exitCode = 1;
   } else {
-    console.error(err);
+    throw err;
   }
-  process.exitCode = 1;
 }

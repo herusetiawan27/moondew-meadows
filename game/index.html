@@ -3,66 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moondew Meadows — a 14-day spring garden</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%BB%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css">
+<title>Moondew Meadows — a cozy 14-day spring gardening game</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="title-block">
-    <h1>🌻 Moondew Meadows</h1>
-    <p class="tagline">One spring, fourteen days — be rich by the Harvest Festival.</p>
-  </div>
-  <div id="calendar" class="calendar" aria-label="Season calendar"></div>
-</header>
-
-<main class="layout">
-  <canvas id="garden" width="880" height="600" aria-label="The garden: 24 soil beds. Click a bed to use the tool in hand."></canvas>
-
-  <aside class="panel">
-    <div class="status-row">
-      <span id="day-line">Spring · Day 1 of 14</span>
-      <span id="coins">🪙 20</span>
+<div id="app">
+  <header id="topbar">
+    <div id="brand">
+      <h1>Moondew Meadows</h1>
+      <p>Fourteen days of spring. Twelve beds. One festival to shine at.</p>
     </div>
-    <div class="status-row">
-      <span id="energy" class="energy" title="Energy — one per action, refilled by sleep"></span>
-      <span class="hint">1 plant · 2 water · 3 harvest</span>
+    <div id="calendar">
+      <div id="day-label">Day 1 of 14 · Spring</div>
+      <div id="cal-dots"></div>
     </div>
-    <div class="goal">
-      <div class="goal-track"><div id="goal-bar"></div></div>
-      <p id="goal-text"></p>
-    </div>
+    <div id="coins">30 coins</div>
+  </header>
 
-    <h2>Tool in hand</h2>
-    <div class="tools">
-      <button type="button" class="tool-button" data-tool="plant">🌱 Plant</button>
-      <button type="button" class="tool-button" data-tool="water">💧 Water</button>
-      <button type="button" class="tool-button" data-tool="harvest">🧺 Harvest</button>
-    </div>
+  <main>
+    <canvas id="meadow" width="880" height="648"></canvas>
 
-    <h2>Seed pouch <span class="hint">(Q W E R T to pick)</span></h2>
-    <div id="seed-pouch" class="seed-pouch"></div>
+    <aside id="side">
+      <div id="hand">In hand: Turnip seeds</div>
 
-    <h2>Harvest basket &amp; market</h2>
-    <div id="basket"></div>
-    <p id="demand" class="demand"></p>
-    <button type="button" id="sell-button" class="wide-button">Sell the basket</button>
-    <button type="button" id="sleep-button" class="wide-button sleep">🌙 Sleep — next day</button>
-  </aside>
-</main>
+      <h2>Tools &amp; seeds</h2>
+      <div id="palette"></div>
 
-<footer class="messagebar">
-  <p id="message" role="status" aria-live="polite"></p>
-</footer>
+      <h2>Harvest inventory</h2>
+      <div id="inventory-list"></div>
+      <p id="harvested-total">0 harvested · 0 coins earned this season</p>
 
-<div id="end-panel" class="end-panel" hidden>
-  <div class="end-card">
-    <h2 id="end-title"></h2>
-    <p id="end-text"></p>
-    <button type="button" id="again-button" class="wide-button">🌱 Plant a new spring</button>
+      <button id="sleep" type="button">Sleep → start Day 2</button>
+      <p id="log"></p>
+
+      <div id="howto">
+        <strong>How to play:</strong> pick a seed packet, click a bare bed to
+        sow, then take the watering can and give the crop a drink. Sleep to
+        pass the night — watered crops grow. When a crop sparkles it is ripe:
+        click it to harvest and sell. Moondew berries take 8 watered days,
+        so plant them early!
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="festival" hidden>
+  <div id="festival-card">
+    <p id="festival-kicker">The Spring Festival</p>
+    <h2 id="festival-rank">Meadow Keeper</h2>
+    <p id="festival-stats"></p>
+    <p id="festival-note">
+      The village dances between the beds, the bunting is up, and your stall
+      sells out by noon. Thank you for a lovely season in Moondew Meadows.
+    </p>
   </div>
 </div>
 
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>
